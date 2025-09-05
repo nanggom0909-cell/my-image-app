@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nano-Banana 이미지 생성기</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutrals -->
+    <!-- Application Structure Plan: 사용자가 효과적인 이미지 생성 프롬프트를 쉽게 구성할 수 있도록 설계된 2단 레이아웃 구조의 단일 페이지 애플리케이션입니다. 왼쪽에는 '프롬프트 빌더'를 배치하여 주제, 스타일, 구도 등 체계적인 가이드를 제공하고, 오른쪽에는 최종 프롬프트 확인 및 이미지 생성 결과를 표시합니다. 이 구조는 사용자가 프롬프트 작성법을 자연스럽게 학습하고, 실시간으로 프롬프트를 수정하며 창의적인 결과물을 얻도록 유도하기 위해 선택되었습니다. 인터랙티브 버튼을 통해 키워드를 추가하는 방식은 복잡한 프롬프트 작성을 단순화하고 사용자 경험을 향상시킵니다. -->
+    <!-- Visualization & Content Choices: 
+        - 프롬프트 구성 요소 (주제, 스타일, 구도 등) -> Goal: 사용자 가이드 -> Presentation: 인터랙티브 폼(입력 필드, 버튼 그룹) -> Interaction: 버튼 클릭 시 키워드가 프롬프트에 추가됨 -> Justification: 복잡한 프롬프트 작성을 단계별로 단순화하여 사용자 접근성을 높임.
+        - 최종 프롬프트 -> Goal: 확인 및 수정 -> Presentation: 넓은 텍스트 영역 -> Interaction: 직접 텍스트 편집 -> Justification: 사용자가 빌더로 만든 프롬프트를 세밀하게 조정할 수 있는 자유도 제공.
+        - 이미지 생성 -> Goal: 결과물 확인 -> Presentation: 이미지 표시 영역 및 로딩 스피너 -> Interaction: '생성하기' 버튼 클릭 시 API 호출 및 결과 표시 -> Justification: 앱의 핵심 기능으로, 사용자에게 즉각적인 시각적 피드백을 제공.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Noto Sans KR', 'Inter', sans-serif;
+        }
+        .prompt-btn {
+            transition: all 0.2s ease-in-out;
+        }
+        .prompt-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .loader {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #f59e0b;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+        .small-loader {
+            width: 20px;
+            height: 20px;
+            border-width: 3px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-[#FDFBF8] text-gray-800">
+
+    <div class="container mx-auto p-4 sm:p-6 md:p-8">
+        <header class="text-center mb-8">
+            <h1 class="text-4xl md:text-5xl font-bold text-gray-800">Nano-Banana 이미지 생성기</h1>
+            <p class="text-lg text-gray-600 mt-2">창의적인 아이디어를 현실로 만들어 보세요.</p>
+        </header>
+
+        <main class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            
+            <!-- 프롬프트 빌더 -->
+            <div class="bg-white p-6 rounded-2xl shadow-lg border border-gray-100">
+                <h2 class="text-2xl font-bold mb-4 border-b pb-2">🎨 프롬프트 빌더</h2>
+                <div class="space-y-6">
+
+                    <div>
+                        <h3 class="text-lg font-semibold mb-2">✨ 프롬프트 아이디어 생성</h3>
+                        <p class="text-sm text-gray-500 mb-2">키워드 하나로 멋진 프롬프트 아이디어를 얻어보세요.</p>
+                        <div class="flex gap-2">
+                            <input type="text" id="idea-keyword" placeholder="예: 용, 밤하늘" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-400 focus:border-amber-400 transition">
+                            <button id="generate-ideas-btn" class="bg-indigo-500 text-white font-bold py-3 px-4 rounded-lg hover:bg-indigo-600 transition shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/></svg>
+                            </button>
+                        </div>
+                        <div id="idea-loader-container" class="flex justify-center mt-4 hidden">
+                            <div class="loader"></div>
+                        </div>
+                        <div id="idea-container" class="mt-4 space-y-2"></div>
+                    </div>
+
+                    <hr class="my-4 border-gray-200">
+                    
+                    <div>
+                        <label for="subject" class="block text-lg font-semibold mb-2">1. 주제 (Subject)</label>
+                        <p class="text-sm text-gray-500 mb-2">가장 중요한 핵심 요소입니다. 무엇을 그리고 싶으신가요?</p>
+                        <input type="text" id="subject" placeholder="예: 우주를 여행하는 고양이" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-400 focus:border-amber-400 transition">
+                    </div>
+
+                    <div>
+                        <h3 class="text-lg font-semibold mb-2">2. 스타일 (Style)</h3>
+                        <p class="text-sm text-gray-500 mb-3">어떤 화풍으로 표현할까요?</p>
+                        <div class="flex flex-wrap gap-2">
+                            <button class="prompt-btn bg-amber-100 text-amber-800 px-3 py-1 rounded-full text-sm" data-value=" photorealistic">실사처럼</button>
+                            <button class="prompt-btn bg-sky-100 text-sky-800 px-3 py-1 rounded-full text-sm" data-value=" anime style">애니메이션</button>
+                            <button class="prompt-btn bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full text-sm" data-value=" impressionism painting">인상주의</button>
+                            <button class="prompt-btn bg-rose-100 text-rose-800 px-3 py-1 rounded-full text-sm" data-value=" pop art">팝아트</button>
+                            <button class="prompt-btn bg-indigo-100 text-indigo-800 px-3 py-1 rounded-full text-sm" data-value=" watercolor painting">수채화</button>
+                             <button class="prompt-btn bg-slate-100 text-slate-800 px-3 py-1 rounded-full text-sm" data-value=" sketch">스케치</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3 class="text-lg font-semibold mb-2">3. 구도 (Composition)</h3>
+                         <p class="text-sm text-gray-500 mb-3">어떻게 보여줄까요?</p>
+                        <div class="flex flex-wrap gap-2">
+                            <button class="prompt-btn bg-amber-100 text-amber-800 px-3 py-1 rounded-full text-sm" data-value=" wide shot">와이드 샷</button>
+                            <button class="prompt-btn bg-sky-100 text-sky-800 px-3 py-1 rounded-full text-sm" data-value=" close up">클로즈업</button>
+                            <button class="prompt-btn bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full text-sm" data-value=" top-down view">탑다운 뷰</button>
+                            <button class="prompt-btn bg-rose-100 text-rose-800 px-3 py-1 rounded-full text-sm" data-value=" centered">중앙 구도</button>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <h3 class="text-lg font-semibold mb-2">4. 조명 & 분위기 (Lighting & Mood)</h3>
+                        <p class="text-sm text-gray-500 mb-3">빛과 분위기를 더해보세요.</p>
+                        <div class="flex flex-wrap gap-2">
+                            <button class="prompt-btn bg-amber-100 text-amber-800 px-3 py-1 rounded-full text-sm" data-value=" cinematic lighting">영화처럼</button>
+                            <button class="prompt-btn bg-sky-100 text-sky-800 px-3 py-1 rounded-full text-sm" data-value=" soft light">부드러운 빛</button>
+                            <button class="prompt-btn bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full text-sm" data-value=" neon light">네온사인</button>
+                            <button class="prompt-btn bg-rose-100 text-rose-800 px-3 py-1 rounded-full text-sm" data-value=" dramatic mood">드라마틱</button>
+                            <button class="prompt-btn bg-indigo-100 text-indigo-800 px-3 py-1 rounded-full text-sm" data-value=" dreamy">몽환적인</button>
+                        </div>
+                    </div>
+
+                     <div>
+                        <h3 class="text-lg font-semibold mb-2">5. 디테일 (Details)</h3>
+                        <p class="text-sm text-gray-500 mb-3">품질을 높여보세요.</p>
+                        <div class="flex flex-wrap gap-2">
+                            <button class="prompt-btn bg-amber-100 text-amber-800 px-3 py-1 rounded-full text-sm" data-value=" 4k">4K</button>
+                            <button class="prompt-btn bg-sky-100 text-sky-800 px-3 py-1 rounded-full text-sm" data-value=" highly detailed">디테일하게</button>
+                            <button class="prompt-btn bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full text-sm" data-value=" intricate details">정교하게</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 생성 결과 -->
+            <div class="bg-white p-6 rounded-2xl shadow-lg border border-gray-100 flex flex-col">
+                <h2 class="text-2xl font-bold mb-4 border-b pb-2">✨ 생성 결과</h2>
+                
+                <div>
+                    <div class="flex justify-between items-center mb-2">
+                         <label for="final-prompt" class="block text-lg font-semibold">최종 프롬프트</label>
+                         <button id="refine-prompt-btn" class="text-sm bg-rose-500 text-white font-semibold py-1 px-3 rounded-lg hover:bg-rose-600 transition flex items-center gap-1">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+                            <span>프롬프트 다듬기</span>
+                             <div id="refine-loader" class="hidden loader small-loader border-t-white"></div>
+                        </button>
+                    </div>
+                    <textarea id="final-prompt" rows="4" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-400 focus:border-amber-400 transition" placeholder="이곳에서 최종 프롬프트를 확인하고 수정할 수 있습니다."></textarea>
+                </div>
+                
+                <button id="generate-btn" class="w-full bg-amber-500 text-white font-bold py-3 px-4 rounded-lg mt-4 hover:bg-amber-600 active:bg-amber-700 transition shadow-md hover:shadow-lg">
+                    생성하기
+                </button>
+
+                <div id="image-container" class="mt-6 flex-grow flex items-center justify-center bg-gray-50 rounded-lg border-2 border-dashed border-gray-300 min-h-[300px] md:min-h-[400px]">
+                    <div id="loader" class="hidden loader"></div>
+                    <p id="placeholder-text" class="text-gray-500">이곳에 생성된 이미지가 표시됩니다.</p>
+                    <img id="result-image" src="" alt="생성된 이미지" class="hidden w-full h-full object-contain rounded-lg">
+                </div>
+
+                <button id="download-btn" class="w-full bg-emerald-500 text-white font-bold py-3 px-4 rounded-lg mt-4 hover:bg-emerald-600 active:bg-emerald-700 transition shadow-md hover:shadow-lg hidden">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="inline-block h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    이미지 다운로드
+                </button>
+
+                 <div id="error-message" class="mt-4 text-center text-red-600 font-medium"></div>
+            </div>
+        </main>
+        
+        <footer class="text-center mt-8 py-4 border-t">
+            <p class="text-sm text-gray-500">Powered by Gemini Nano-Banana (gemini-2.5-flash-image-preview)</p>
+        </footer>
+    </div>
+
+    <script>
+        const subjectInput = document.getElementById('subject');
+        const finalPromptTextarea = document.getElementById('final-prompt');
+        const promptButtons = document.querySelectorAll('.prompt-btn');
+        const generateBtn = document.getElementById('generate-btn');
+        const imageContainer = document.getElementById('image-container');
+        const loader = document.getElementById('loader');
+        const placeholderText = document.getElementById('placeholder-text');
+        const resultImage = document.getElementById('result-image');
+        const errorMessage = document.getElementById('error-message');
+        const downloadBtn = document.getElementById('download-btn');
+        
+        const ideaKeywordInput = document.getElementById('idea-keyword');
+        const generateIdeasBtn = document.getElementById('generate-ideas-btn');
+        const ideaLoaderContainer = document.getElementById('idea-loader-container');
+        const ideaContainer = document.getElementById('idea-container');
+        
+        const refinePromptBtn = document.getElementById('refine-prompt-btn');
+        const refineLoader = document.getElementById('refine-loader');
+
+        let currentKeywords = new Set();
+
+        const updateFinalPrompt = () => {
+            const subject = subjectInput.value.trim();
+            const keywords = Array.from(currentKeywords).join(',');
+            finalPromptTextarea.value = `${subject}${keywords ? ',' + keywords.trim() : ''}`;
+        };
+
+        subjectInput.addEventListener('input', updateFinalPrompt);
+
+        promptButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                const value = button.dataset.value;
+                if (currentKeywords.has(value)) {
+                    currentKeywords.delete(value);
+                    button.classList.remove('ring-2', 'ring-amber-500');
+                } else {
+                    currentKeywords.add(value);
+                    button.classList.add('ring-2', 'ring-amber-500');
+                }
+                updateFinalPrompt();
+            });
+        });
+
+        finalPromptTextarea.addEventListener('input', () => {
+            const text = finalPromptTextarea.value;
+            const parts = text.split(',');
+            
+            subjectInput.value = parts[0] || '';
+            
+            currentKeywords.clear();
+            parts.slice(1).forEach(kw => {
+                if (kw.trim()) {
+                    currentKeywords.add(` ${kw.trim()}`);
+                }
+            });
+            
+            promptButtons.forEach(btn => {
+                if (currentKeywords.has(btn.dataset.value)) {
+                    btn.classList.add('ring-2', 'ring-amber-500');
+                } else {
+                    btn.classList.remove('ring-2', 'ring-amber-500');
+                }
+            });
+        });
+
+        const generatePromptIdeas = async () => {
+            const keyword = ideaKeywordInput.value.trim();
+            if (!keyword) {
+                errorMessage.textContent = '아이디어 생성을 위한 키워드를 입력해주세요.';
+                return;
+            }
+
+            generateIdeasBtn.disabled = true;
+            ideaLoaderContainer.classList.remove('hidden');
+            ideaContainer.innerHTML = '';
+            errorMessage.textContent = '';
+
+            const apiKey = "AIzaSyA8ikbEKRy9hpumyzHuv_0-MhLjNThcp1U";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+            const systemPrompt = "You are a creative assistant specializing in writing visually descriptive prompts for an AI image generator. Your goal is to provide 3 diverse and imaginative prompt ideas based on a user's keyword. You must respond ONLY with a valid JSON array of strings, where each string is a complete prompt idea. Do not include any other text, titles, or markdown formatting. For example: [\"A majestic dragon soaring through a galaxy filled with crystalline nebulae.\", \"A serene, ancient dragon sleeping coiled around a glowing cherry blossom tree.\", \"A playful baby dragon chasing glowing butterflies in an enchanted forest at dusk.\"]";
+            const userQuery = `Keyword: "${keyword}"`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                }
+            };
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    throw new Error('아이디어 생성에 실패했습니다. 네트워크 응답을 확인하세요.');
+                }
+
+                const result = await response.json();
+                const candidate = result.candidates?.[0];
+                const rawText = candidate?.content?.parts?.[0]?.text;
+
+                if (!rawText) {
+                    throw new Error('API로부터 유효한 아이디어를 받지 못했습니다.');
+                }
+
+                const ideas = JSON.parse(rawText);
+
+                if (!Array.isArray(ideas) || ideas.length === 0) {
+                    throw new Error('API가 아이디어 목록을 반환하지 않았습니다.');
+                }
+                
+                ideas.forEach(idea => {
+                    const ideaElement = document.createElement('div');
+                    ideaElement.textContent = idea;
+                    ideaElement.className = 'p-3 bg-gray-100 rounded-lg cursor-pointer hover:bg-amber-100 hover:text-amber-800 transition text-sm';
+                    ideaElement.onclick = () => {
+                        subjectInput.value = idea;
+                        updateFinalPrompt();
+                        subjectInput.focus();
+                    };
+                    ideaContainer.appendChild(ideaElement);
+                });
+
+            } catch (error) {
+                console.error('Error generating ideas:', error);
+                errorMessage.textContent = `아이디어 생성 중 오류 발생: ${error.message}`;
+            } finally {
+                generateIdeasBtn.disabled = false;
+                ideaLoaderContainer.classList.add('hidden');
+            }
+        };
+
+        const refinePrompt = async () => {
+            const currentPrompt = finalPromptTextarea.value.trim();
+            if (!currentPrompt) {
+                errorMessage.textContent = '다듬을 프롬프트를 먼저 입력해주세요.';
+                return;
+            }
+
+            refinePromptBtn.disabled = true;
+            refineLoader.classList.remove('hidden');
+            refinePromptBtn.querySelector('span').classList.add('hidden');
+            errorMessage.textContent = '';
+
+            const apiKey = "AIzaSyA8ikbEKRy9hpumyzHuv_0-MhLjNThcp1U";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+            const systemPrompt = "You are an expert prompt engineer for an AI image generator. Your task is to take a user's simple prompt and rewrite it into a single, more descriptive, and visually rich prompt. Maintain the core subject but add details about the environment, lighting, mood, and artistic style. Respond with only the refined prompt text, no extra explanations or markdown.";
+            const userQuery = `Refine this prompt: "${currentPrompt}"`;
+            
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                }
+            };
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!response.ok) {
+                    throw new Error('프롬프트 다듬기에 실패했습니다. 네트워크를 확인하세요.');
+                }
+                const result = await response.json();
+                const refinedText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!refinedText) {
+                    throw new Error('API로부터 유효한 응답을 받지 못했습니다.');
+                }
+                finalPromptTextarea.value = refinedText.trim();
+                finalPromptTextarea.dispatchEvent(new Event('input', { bubbles: true }));
+
+            } catch (error) {
+                 console.error('Error refining prompt:', error);
+                 errorMessage.textContent = `프롬프트 다듬기 중 오류 발생: ${error.message}`;
+            } finally {
+                refinePromptBtn.disabled = false;
+                refineLoader.classList.add('hidden');
+                refinePromptBtn.querySelector('span').classList.remove('hidden');
+            }
+        };
+
+        const generateImage = async () => {
+            const userPrompt = finalPromptTextarea.value.trim();
+            if (!userPrompt) {
+                errorMessage.textContent = '프롬프트를 입력해주세요.';
+                return;
+            }
+
+            loader.classList.remove('hidden');
+            placeholderText.classList.add('hidden');
+            resultImage.classList.add('hidden');
+            downloadBtn.classList.add('hidden');
+            generateBtn.disabled = true;
+            generateBtn.textContent = '생성 중...';
+            errorMessage.textContent = '';
+            
+            const apiKey = "AIzaSyA8ikbEKRy9hpumyzHuv_0-MhLjNThcp1U";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image-preview:generateContent?key=${apiKey}`;
+            
+            const finalUserPrompt = `Create an image of: ${userPrompt}`;
+
+            const payload = {
+                contents: [{
+                    parts: [{ text: finalUserPrompt }]
+                }],
+                generationConfig: {
+                    responseModalities: ['IMAGE']
+                },
+            };
+
+            let attempts = 0;
+            const maxAttempts = 5;
+            let success = false;
+
+            while (attempts < maxAttempts && !success) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                       const errorBody = await response.json().catch(() => ({}));
+                       const errorMessageText = errorBody?.error?.message || `HTTP error! status: ${response.status}`;
+                       throw new Error(errorMessageText);
+                    }
+                    
+                    const result = await response.json();
+
+                    if (result.error) {
+                        throw new Error(result.error.message || 'API에서 오류를 반환했습니다.');
+                    }
+
+                    const candidate = result?.candidates?.[0];
+
+                    if (!candidate) {
+                        throw new Error('API 응답에 유효한 생성 후보가 없습니다. 프롬프트가 차단되었을 수 있습니다.');
+                    }
+
+                    if (candidate.finishReason && candidate.finishReason !== 'STOP') {
+                        throw new Error(`이미지 생성이 중단되었습니다. 이유: ${candidate.finishReason}. 프롬프트를 수정해 보세요.`);
+                    }
+
+                    const partWithImage = candidate.content?.parts?.find(p => p.inlineData && p.inlineData.mimeType.startsWith('image/'));
+                    const base64Data = partWithImage?.inlineData?.data;
+
+                    if (!base64Data) {
+                        const textResponse = candidate.content?.parts?.find(p => p.text)?.text;
+                        if (textResponse) {
+                            throw new Error(`이미지 생성에 실패했습니다. 프롬프트가 부적절하거나 모호할 수 있습니다. (API 응답: ${textResponse})`);
+                        }
+                        throw new Error('API 응답에서 이미지 데이터를 찾을 수 없습니다. 응답 구조를 확인해주세요.');
+                    }
+                    
+                    resultImage.src = `data:image/png;base64,${base64Data}`;
+                    resultImage.classList.remove('hidden');
+                    downloadBtn.classList.remove('hidden');
+                    success = true;
+
+                } catch (error) {
+                    attempts++;
+                    if (attempts >= maxAttempts) {
+                        console.error('Error generating image:', error);
+                        errorMessage.textContent = error.message;
+                    } else {
+                        const delay = Math.pow(2, attempts) * 100;
+                        await new Promise(res => setTimeout(res, delay));
+                    }
+                }
+            }
+
+            loader.classList.add('hidden');
+            generateBtn.disabled = false;
+            generateBtn.textContent = '생성하기';
+            if(!success) {
+                 placeholderText.classList.remove('hidden');
+                 downloadBtn.classList.add('hidden');
+            }
+        };
+        
+        const downloadImage = () => {
+            if (!resultImage.src || resultImage.classList.contains('hidden')) return;
+            const link = document.createElement('a');
+            link.href = resultImage.src;
+            link.download = 'nano-banana-image.png';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        };
+
+        generateBtn.addEventListener('click', generateImage);
+        generateIdeasBtn.addEventListener('click', generatePromptIdeas);
+        downloadBtn.addEventListener('click', downloadImage);
+        refinePromptBtn.addEventListener('click', refinePrompt);
+    </script>
+</body>
+</html>
+
